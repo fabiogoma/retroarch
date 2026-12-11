@@ -19,6 +19,7 @@
 !/config/global.slangp
 !/config/gba.slangp
 !/config/pce-six-button.opt
+!/config/pce-six-button.rmp
 !/config/consoles.yaml
 !/config/curation.yaml
 !/config/apple_tv_cores.yaml
@@ -29,6 +30,11 @@
 !/config/bezels/LICENSE
 !/config/bezels/sources.yaml
 !/config/bezels/overrides/
+!/config/shaders/
+/config/shaders/*
+!/config/shaders/sources.yaml
+!/config/remaps/
+!/config/core-options/
 
 # Also protect against accidental assets inside source directories.
 **/.DS_Store

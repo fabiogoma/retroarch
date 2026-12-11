@@ -19,6 +19,7 @@ var configFiles = map[string]bool{
 	"global.slangp":       true,
 	"gba.slangp":          true,
 	"pce-six-button.opt":  true,
+	"pce-six-button.rmp":  true,
 	"consoles.yaml":       true,
 	"curation.yaml":       true,
 	"apple_tv_cores.yaml": true,
@@ -36,7 +37,10 @@ func allowed(name string) bool {
 		return len(parts) == 2 && configFiles[parts[1]] ||
 			name == "config/bezels/LICENSE" ||
 			name == "config/bezels/sources.yaml" ||
-			len(parts) >= 3 && parts[1] == "bezels" && strings.HasSuffix(name, ".cfg")
+			name == "config/shaders/sources.yaml" ||
+			len(parts) >= 3 && parts[1] == "bezels" && strings.HasSuffix(name, ".cfg") ||
+			len(parts) >= 3 && parts[1] == "remaps" && strings.HasSuffix(name, ".rmp") ||
+			len(parts) >= 3 && parts[1] == "core-options" && strings.HasSuffix(name, ".opt")
 	case ".github":
 		return name == ".github/copilot-instructions.md" || name == ".github/workflows/checks.yml"
 	}

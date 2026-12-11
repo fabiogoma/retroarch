@@ -23,6 +23,7 @@ var (
 	RemotePlaylistsDir  = "playlists"
 	RemoteThumbnailsDir = "thumbnails"
 	RemoteOverlaysDir   = []string{"overlays", "console-bezels"}
+	RemoteShadersDir    = []string{"shaders", "shaders_slang"}
 	RemoteConfigDir     = "config"
 	RemoteSavesDir      = "saves"
 	RemoteStatesDir     = "states"
@@ -431,6 +432,15 @@ func PrepareBezels(dir string) ([]struct{ Remote, Local string }, []struct{ Remo
 			"input_overlay_pointer_enable = \"false\"\n" +
 			fmt.Sprintf("input_player1_analog_dpad_mode = \"%s\"\n", analogMode) +
 			fmt.Sprintf("input_player2_analog_dpad_mode = \"%s\"\n", analogMode)
+		if c.AnalogDeadzone != "" {
+			overrideText += fmt.Sprintf("input_analog_deadzone = \"%s\"\n", c.AnalogDeadzone)
+		}
+		if c.PreemptiveFrames > 0 {
+			overrideText += "preemptive_frames_enable = \"true\"\n" +
+				fmt.Sprintf("run_ahead_frames = \"%d\"\n", c.PreemptiveFrames)
+		} else {
+			overrideText += "preemptive_frames_enable = \"false\"\n"
+		}
 		if c.AspectRatioIndex != "" {
 			overrideText += fmt.Sprintf("aspect_ratio_index = \"%s\"\n", c.AspectRatioIndex)
 		}
@@ -668,9 +678,40 @@ func syncConfig(out io.Writer, server Remote, exportDir, configDir, backupDir st
 		}
 	}
 
-	// 3. Merge Street Fighter II 6-button PCE options for both P1 & P2,
+	// 2c. Sync hash-pinned Slang shader & LUT assets into /shaders/shaders_slang/...
+	shaderSourcesPath := filepath.Join(configDir, "shaders", "sources.yaml")
+	if _, err := os.Stat(shaderSourcesPath); err == nil {
+		var sources []struct {
+			Path   string `yaml:"path"`
+			SHA256 string `yaml:"sha256"`
+		}
+		if err := util.ReadYAML(shaderSourcesPath, &sources); err != nil {
+			return 0, err
+		}
+		for _, src := range sources {
+			localPath := filepath.Join(configDir, "shaders", "shaders_slang", filepath.FromSlash(src.Path))
+			data, err := os.ReadFile(localPath)
+			if err != nil {
+				return 0, fmt.Errorf("missing shader asset (run `artwork` first): %s", localPath)
+			}
+			if util.SHA256Hex(data) != strings.ToLower(src.SHA256) {
+				return 0, fmt.Errorf("shader asset hash mismatch: %s", localPath)
+			}
+			remote := "/" + strings.Join(RemoteShadersDir, "/") + "/" + src.Path
+			ch, err := syncSingleConfigFile(server, remote, data, backupDir, dryRun)
+			if err != nil {
+				return 0, err
+			}
+			if ch != nil {
+				changes = append(changes, *ch)
+			}
+		}
+	}
+
+	// 3. Merge Street Fighter II 6-button PCE options (and restore 6-button remap) for both P1 & P2,
 	// preserving any other existing Beetle PCE Fast core options on the device.
 	pceOptPath := filepath.Join(configDir, "pce-six-button.opt")
+	pceRmpData, _ := os.ReadFile(filepath.Join(configDir, "pce-six-button.rmp"))
 	if optData, err := os.ReadFile(pceOptPath); err == nil {
 		if selections, err := library.LoadExportSelections(exportDir); err == nil {
 			for _, p := range selections["PC Engine"] {
@@ -686,6 +727,84 @@ func syncConfig(out io.Writer, server Remote, exportDir, configDir, backupDir st
 				if ch != nil {
 					changes = append(changes, *ch)
 				}
+				if len(pceRmpData) > 0 {
+					rmpRemote := "/" + RemoteConfigDir + "/remaps/Beetle PCE Fast/" + stem + ".rmp"
+					ch, err := syncSingleConfigFile(server, rmpRemote, pceRmpData, backupDir, dryRun)
+					if err != nil {
+						return 0, err
+					}
+					if ch != nil {
+						changes = append(changes, *ch)
+					}
+				}
+			}
+		}
+	}
+
+	// 4. Sync per-console DualShock 4 remaps from config/remaps/<Core>/<File>.rmp.
+	remapsDir := filepath.Join(configDir, "remaps")
+	if info, err := os.Stat(remapsDir); err == nil && info.IsDir() {
+		var remapFiles []string
+		if err := filepath.WalkDir(remapsDir, func(p string, d os.DirEntry, err error) error {
+			if err != nil || d.IsDir() || !strings.HasSuffix(d.Name(), ".rmp") {
+				return err
+			}
+			remapFiles = append(remapFiles, p)
+			return nil
+		}); err != nil {
+			return 0, err
+		}
+		sort.Strings(remapFiles)
+		for _, localPath := range remapFiles {
+			rel, err := filepath.Rel(remapsDir, localPath)
+			if err != nil {
+				return 0, err
+			}
+			data, err := os.ReadFile(localPath)
+			if err != nil {
+				return 0, err
+			}
+			remote := "/" + RemoteConfigDir + "/remaps/" + filepath.ToSlash(rel)
+			ch, err := syncSingleConfigFile(server, remote, data, backupDir, dryRun)
+			if err != nil {
+				return 0, err
+			}
+			if ch != nil {
+				changes = append(changes, *ch)
+			}
+		}
+	}
+
+	// 5. Merge per-core options from config/core-options/<Core>/<Core>.opt into /config/<Core>/<Core>.opt.
+	coreOptsDir := filepath.Join(configDir, "core-options")
+	if info, err := os.Stat(coreOptsDir); err == nil && info.IsDir() {
+		var optFiles []string
+		if err := filepath.WalkDir(coreOptsDir, func(p string, d os.DirEntry, err error) error {
+			if err != nil || d.IsDir() || !strings.HasSuffix(d.Name(), ".opt") {
+				return err
+			}
+			optFiles = append(optFiles, p)
+			return nil
+		}); err != nil {
+			return 0, err
+		}
+		sort.Strings(optFiles)
+		for _, localPath := range optFiles {
+			rel, err := filepath.Rel(coreOptsDir, localPath)
+			if err != nil {
+				return 0, err
+			}
+			data, err := os.ReadFile(localPath)
+			if err != nil {
+				return 0, err
+			}
+			remote := "/" + RemoteConfigDir + "/" + filepath.ToSlash(rel)
+			ch, err := mergeSingleConfigFile(server, remote, data, backupDir, dryRun)
+			if err != nil {
+				return 0, err
+			}
+			if ch != nil {
+				changes = append(changes, *ch)
 			}
 		}
 	}

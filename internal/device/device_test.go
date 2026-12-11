@@ -236,11 +236,19 @@ func TestSyncAllParallelROMsPlaylistsArtworkBezelsAndConfig(t *testing.T) {
 	if got["/thumbnails/Nintendo - Nintendo Entertainment System/Named_Boxarts/A.png"] != "png-a" {
 		t.Fatalf("artwork missing")
 	}
-	if !strings.Contains(got["/config/Nestopia/nes.cfg"], `input_player1_analog_dpad_mode = "1"`) {
-		t.Fatalf("NES override missing left-stick D-pad mode: %s", got["/config/Nestopia/nes.cfg"])
+	if !strings.Contains(got["/config/Nestopia/nes.cfg"], `input_player1_analog_dpad_mode = "1"`) ||
+		!strings.Contains(got["/config/Nestopia/nes.cfg"], `preemptive_frames_enable = "true"`) ||
+		!strings.Contains(got["/config/Nestopia/nes.cfg"], `run_ahead_frames = "1"`) {
+		t.Fatalf("NES override missing left-stick D-pad or preemptive frames: %s", got["/config/Nestopia/nes.cfg"])
 	}
-	if !strings.Contains(got["/config/Mupen64Plus-Next/n64.cfg"], `input_player1_analog_dpad_mode = "0"`) {
-		t.Fatalf("N64 override should disable left-stick D-pad mode: %s", got["/config/Mupen64Plus-Next/n64.cfg"])
+	if !strings.Contains(got["/config/Snes9x/snes.cfg"], `preemptive_frames_enable = "true"`) ||
+		!strings.Contains(got["/config/Snes9x/snes.cfg"], `run_ahead_frames = "2"`) {
+		t.Fatalf("SNES override should enable 2 preemptive frames: %s", got["/config/Snes9x/snes.cfg"])
+	}
+	if !strings.Contains(got["/config/Mupen64Plus-Next/n64.cfg"], `input_player1_analog_dpad_mode = "0"`) ||
+		!strings.Contains(got["/config/Mupen64Plus-Next/n64.cfg"], `preemptive_frames_enable = "false"`) ||
+		!strings.Contains(got["/config/Mupen64Plus-Next/n64.cfg"], `input_analog_deadzone = "0.100000"`) {
+		t.Fatalf("N64 override should disable left-stick D-pad/preemptive frames and set 0.10 deadzone: %s", got["/config/Mupen64Plus-Next/n64.cfg"])
 	}
 	if !strings.Contains(got["/config/mGBA/gba.cfg"], `input_player1_analog_dpad_mode = "1"`) ||
 		!strings.Contains(got["/config/mGBA/gba.cfg"], `aspect_ratio_index = "7"`) {
@@ -264,6 +272,49 @@ func TestSyncAllParallelROMsPlaylistsArtworkBezelsAndConfig(t *testing.T) {
 	srv.writes = nil
 	if err := SyncAll(srv, opts); err != nil || len(srv.writes) != 0 {
 		t.Fatalf("repeat sync wrote: err=%v writes=%v", err, srv.writes)
+	}
+}
+
+func TestSyncShadersRemapsAndCoreOptions(t *testing.T) {
+	export := writeExport(t, map[string]string{"A.zip": "aaa"})
+	root := t.TempDir()
+	configDir := filepath.Join(root, "config")
+	stateDir := filepath.Join(root, "state")
+
+	os.MkdirAll(filepath.Join(configDir, "shaders", "shaders_slang", "crt"), 0o755)
+	os.MkdirAll(filepath.Join(configDir, "remaps", "Nestopia"), 0o755)
+	os.MkdirAll(filepath.Join(configDir, "core-options", "Mupen64Plus-Next"), 0o755)
+
+	os.WriteFile(filepath.Join(configDir, "apple-tv.cfg"), []byte("input_max_users = \"2\"\n"), 0o644)
+	shaderBody := []byte("// test shader\n")
+	os.WriteFile(filepath.Join(configDir, "shaders", "shaders_slang", "crt", "test.slang"), shaderBody, 0o644)
+	util.WriteYAML(filepath.Join(configDir, "shaders", "sources.yaml"), []map[string]string{
+		{"path": "crt/test.slang", "sha256": util.SHA256Hex(shaderBody)},
+	})
+	os.WriteFile(filepath.Join(configDir, "remaps", "Nestopia", "nes.rmp"), []byte("input_player1_btn_y = \"0\"\n"), 0o644)
+	os.WriteFile(filepath.Join(configDir, "core-options", "Mupen64Plus-Next", "Mupen64Plus-Next.opt"), []byte("mupen64plus-astick-deadzone = \"15\"\n"), 0o644)
+
+	srv := newMemory(map[string]string{
+		"/config/retroarch.cfg":                      "input_max_users = \"2\"\n",
+		"/config/Mupen64Plus-Next/Mupen64Plus-Next.opt": "mupen64plus-pak1 = \"memory\"\n",
+	})
+
+	if err := SyncAll(srv, SyncOptions{
+		ExportDir: export, ConfigDir: configDir, StateDir: stateDir,
+		Workers: 2, Out: io.Discard, Config: true,
+	}); err != nil {
+		t.Fatalf("SyncAll failed: %v", err)
+	}
+	got := srv.visible()
+	if got["/shaders/shaders_slang/crt/test.slang"] != string(shaderBody) {
+		t.Fatalf("shader asset not synced: %v", got)
+	}
+	if got["/config/remaps/Nestopia/nes.rmp"] != "input_player1_btn_y = \"0\"\n" {
+		t.Fatalf("remap not synced: %v", got)
+	}
+	opt := got["/config/Mupen64Plus-Next/Mupen64Plus-Next.opt"]
+	if !strings.Contains(opt, `mupen64plus-pak1 = "memory"`) || !strings.Contains(opt, `mupen64plus-astick-deadzone = "15"`) {
+		t.Fatalf("core options not merged cleanly: %s", opt)
 	}
 }
 

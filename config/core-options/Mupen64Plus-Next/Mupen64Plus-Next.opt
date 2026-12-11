@@ -1,0 +1,5 @@
+# Calibrated DualShock 4 analog stick and authentic N64 3-point filtering for Mupen64Plus-Next.
+mupen64plus-astick-deadzone = "15"
+mupen64plus-astick-sensitivity = "100"
+mupen64plus-BilinearMode = "3point"
+mupen64plus-43screensize = "640x480"

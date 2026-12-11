@@ -1,0 +1,3 @@
+# Enable 6-button controller support for both players on Sega 32X (PicoDrive).
+picodrive_input1 = "6 button pad"
+picodrive_input2 = "6 button pad"

@@ -1,5 +1,5 @@
 # Per-folder GBA handheld LCD shader preset for Apple TV (overrides global CRT preset).
-# Combines authentic GBA color correction with a crisp LCD subpixel grid.
+# Combines authentic GBA color correction with a crisp 4K-friendly RGB LCD subpixel grid.
 shaders = "2"
 
 shader0 = "../../shaders/shaders_slang/handheld/shaders/color/gba-color.slang"
@@ -9,11 +9,24 @@ mipmap_input0 = "false"
 scale_type0 = "source"
 scale0 = "1.000000"
 
-shader1 = "../../shaders/shaders_slang/handheld/shaders/lcd3x.slang"
+shader1 = "../../shaders/shaders_slang/handheld/shaders/lcd-cgwg/lcd-grid-v2.slang"
 filter_linear1 = "false"
 wrap_mode1 = "clamp_to_border"
 mipmap_input1 = "false"
 scale_type1 = "viewport"
 scale1 = "1.000000"
-brighten_scanlines = "16.000000"
-brighten_lcd = "4.000000"
+
+RSUBPIX_R = "0.750000"
+RSUBPIX_G = "0.000000"
+RSUBPIX_B = "0.000000"
+GSUBPIX_R = "0.000000"
+GSUBPIX_G = "0.750000"
+GSUBPIX_B = "0.000000"
+BSUBPIX_R = "0.000000"
+BSUBPIX_G = "0.000000"
+BSUBPIX_B = "0.750000"
+gain = "1.500000"
+gamma = "2.200000"
+blacklevel = "0.000000"
+ambient = "0.000000"
+BGR = "0.000000"

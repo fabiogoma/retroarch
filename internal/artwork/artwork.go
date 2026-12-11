@@ -61,6 +61,11 @@ func Download(o Options) error {
 	if err := downloadBezels(client, o.BezelDir, o.Workers, o.DryRun); err != nil {
 		return err
 	}
+	if o.ConfigDir != "" {
+		if err := downloadShaders(client, filepath.Join(o.ConfigDir, "shaders"), o.Workers, o.DryRun); err != nil {
+			return err
+		}
+	}
 
 	selections, err := library.LoadExportSelections(o.ExportDir)
 	if err != nil {
@@ -408,6 +413,60 @@ func downloadBezels(client *http.Client, bezelDir string, workers int, dryRun bo
 			return err
 		}
 		fmt.Printf("Downloaded bezel: %s\n", j.dest)
+		return nil
+	})
+	return err
+}
+
+func downloadShaders(client *http.Client, shaderDir string, workers int, dryRun bool) error {
+	sourcesPath := filepath.Join(shaderDir, "sources.yaml")
+	if _, err := os.Stat(sourcesPath); os.IsNotExist(err) {
+		return nil
+	}
+	var sources []struct {
+		Path   string `yaml:"path"`
+		Source string `yaml:"source"`
+		SHA256 string `yaml:"sha256"`
+	}
+	if err := util.ReadYAML(sourcesPath, &sources); err != nil {
+		return err
+	}
+	type shaderJob struct {
+		rel    string
+		url    string
+		sha256 string
+		dest   string
+	}
+	var jobs []shaderJob
+	for _, src := range sources {
+		dest := filepath.Join(shaderDir, "shaders_slang", filepath.FromSlash(src.Path))
+		if data, err := os.ReadFile(dest); err == nil {
+			if util.SHA256Hex(data) == strings.ToLower(src.SHA256) {
+				continue
+			}
+		}
+		if dryRun {
+			fmt.Printf("Would download shader: %s -> %s\n", src.Path, dest)
+			continue
+		}
+		jobs = append(jobs, shaderJob{rel: src.Path, url: src.Source, sha256: strings.ToLower(src.SHA256), dest: dest})
+	}
+	if dryRun || len(jobs) == 0 {
+		return nil
+	}
+	_, err := runParallel(workers, len(jobs), func(ctx context.Context, i int) error {
+		j := jobs[i]
+		data, err := getBytes(ctx, client, j.url)
+		if err != nil {
+			return fmt.Errorf("download shader %s: %w", j.rel, err)
+		}
+		if util.SHA256Hex(data) != j.sha256 {
+			return fmt.Errorf("shader %s checksum mismatch", j.rel)
+		}
+		if err := writeAtomic(j.dest, data); err != nil {
+			return err
+		}
+		fmt.Printf("Downloaded shader: %s\n", j.dest)
 		return nil
 	})
 	return err

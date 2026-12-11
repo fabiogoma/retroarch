@@ -53,14 +53,14 @@ To prevent purges and keep saves safe:
    go run . saves restore
    ```
 
-## DualShock 4 (2 Controllers) Configuration
+## DualShock 4 (2 Controllers) & 4K Shader Configuration
 
 `config/apple-tv.cfg` is merged into `/config/retroarch.cfg` during `sync` (preserving unrelated device settings):
 
 - **2 original Sony DualShock 4 controllers** over Apple TV MFi (`input_joypad_driver = "mfi"`, `input_max_users = "2"`, ports 1 & 2 mapped to joypad indices `0` and `1`).
-- **Left analog stick as D-pad**: enabled (`input_player1_analog_dpad_mode = "1"`, `input_player2_analog_dpad_mode = "1"`) for all D-pad-only consoles (NES, SNES, Genesis, Sega 32X, Master System, PC Engine, GBA), and disabled (`"0"`) via per-folder override on **Nintendo 64** so N64 uses the native analog stick cleanly.
-- **PC Engine 6-button**: `config/pce-six-button.opt` is synced automatically for Street Fighter II (both players) while other PC Engine games keep 2-button defaults.
-- **Video & Audio**: 60 Hz Vulkan output, 4:3 aspect ratio (3:2 per-folder override on GBA), CRT EasyMode (`config/global.slangp`) with a per-folder handheld LCD Grid + GBA Color shader (`config/gba.slangp`), console bezels via per-folder overrides, and stable CoreAudio settings.
+- **Low-latency input**: CoreAudio latency lowered to `64` ms, Vulkan double buffering (`video_max_swapchain_images = "2"`), Auto Frame Delay (`video_frame_delay_auto = "true"`), late input polling (`input_poll_type_behavior = "2"`), and Preemptive Frames (`1` frame on NES/Genesis/Master System/PC Engine/GBA/32X, `2` frames on SNES, disabled on N64).
+- **Calibrated analog deadzones & per-console remaps**: `0.20` deadzone with left-stick-as-D-pad on D-pad-only consoles; `0.10` deadzone + native analog (`analog_dpad_mode = "0"`) + Mupen64Plus-Next 15% deadzone & 3-point filtering on N64. Ergonomic PlayStation **Square + Cross** thumb-roll remaps (`config/remaps/`) for NES, Master System, PC Engine (2-button, with `pce-six-button.opt`/`.rmp` preserving 6-button Street Fighter II), and GBA; 6-button pad enabled on Sega 32X (`PicoDrive`).
+- **4K CRT & Handheld LCD Shaders**: Hash-pinned `crt-guest-advanced-fast` shaders + LUTs (`config/shaders/sources.yaml`) synced directly to `/shaders/shaders_slang/` and calibrated for 4K in `config/global.slangp` (Trinitron aperture grille + slot mask at 2x scale, dynamic scanlines, phosphor bloom/halation, zero curvature for console bezels) across all 7 TV consoles, plus `gba-color` + `lcd-grid-v2` (`config/gba.slangp`) for GBA.
 - **iCloud Cloud Sync**: Automatic CloudKit sync (`cloud_sync_driver = "icloud"`) enabled for save files (`.srm`) and save states (non-destructive; configs/thumbnails/system disabled so they don't conflict with `sync`).
 
 ## Configuration

@@ -21,20 +21,21 @@ type ConsoleInfo struct {
 	LibretroRepo     string
 	DPadOnly         bool
 	AspectRatioIndex string
+	AspectRatio      string
 	PreemptiveFrames int
 	AnalogDeadzone   string
 }
 
 // Consoles is the single source of truth for every supported console.
 var Consoles = []ConsoleInfo{
-	{Slug: "nes", Folder: "nes", Core: "Nestopia", System: "Nintendo - Nintendo Entertainment System", LibretroRepo: "Nintendo_-_Nintendo_Entertainment_System", DPadOnly: true, PreemptiveFrames: 1},
-	{Slug: "snes", Folder: "snes", Core: "Snes9x", System: "Nintendo - Super Nintendo Entertainment System", LibretroRepo: "Nintendo_-_Super_Nintendo_Entertainment_System", DPadOnly: true, PreemptiveFrames: 2},
-	{Slug: "genesis", Folder: "genesis", Core: "Genesis Plus GX", System: "Sega - Mega Drive - Genesis", LibretroRepo: "Sega_-_Mega_Drive_-_Genesis", DPadOnly: true, PreemptiveFrames: 1},
-	{Slug: "master-system", Folder: "master system", Core: "Genesis Plus GX", System: "Sega - Master System - Mark III", LibretroRepo: "Sega_-_Master_System_-_Mark_III", DPadOnly: true, PreemptiveFrames: 1},
-	{Slug: "pc-engine", Folder: "PC Engine", Core: "Beetle PCE Fast", System: "NEC - PC Engine - TurboGrafx 16", LibretroRepo: "NEC_-_PC_Engine_-_TurboGrafx_16", DPadOnly: true, PreemptiveFrames: 1},
-	{Slug: "n64", Folder: "n64", Core: "Mupen64Plus-Next", System: "Nintendo - Nintendo 64", LibretroRepo: "Nintendo_-_Nintendo_64", DPadOnly: false, PreemptiveFrames: 0, AnalogDeadzone: "0.100000"},
-	{Slug: "gba", Folder: "gba", Core: "mGBA", System: "Nintendo - Game Boy Advance", LibretroRepo: "Nintendo_-_Game_Boy_Advance", DPadOnly: true, AspectRatioIndex: "7", PreemptiveFrames: 1},
-	{Slug: "32x", Folder: "32x", Core: "PicoDrive", System: "Sega - 32X", LibretroRepo: "Sega_-_32X", DPadOnly: true, PreemptiveFrames: 1},
+	{Slug: "nes", Folder: "nes", Core: "Nestopia", System: "Nintendo - Nintendo Entertainment System", LibretroRepo: "Nintendo_-_Nintendo_Entertainment_System", DPadOnly: true, AspectRatioIndex: "0", AspectRatio: "1.333300", PreemptiveFrames: 1},
+	{Slug: "snes", Folder: "snes", Core: "Snes9x", System: "Nintendo - Super Nintendo Entertainment System", LibretroRepo: "Nintendo_-_Super_Nintendo_Entertainment_System", DPadOnly: true, AspectRatioIndex: "0", AspectRatio: "1.333300", PreemptiveFrames: 2},
+	{Slug: "genesis", Folder: "genesis", Core: "Genesis Plus GX", System: "Sega - Mega Drive - Genesis", LibretroRepo: "Sega_-_Mega_Drive_-_Genesis", DPadOnly: true, AspectRatioIndex: "0", AspectRatio: "1.333300", PreemptiveFrames: 1},
+	{Slug: "master-system", Folder: "master system", Core: "Genesis Plus GX", System: "Sega - Master System - Mark III", LibretroRepo: "Sega_-_Master_System_-_Mark_III", DPadOnly: true, AspectRatioIndex: "0", AspectRatio: "1.333300", PreemptiveFrames: 1},
+	{Slug: "pc-engine", Folder: "PC Engine", Core: "Beetle PCE Fast", System: "NEC - PC Engine - TurboGrafx 16", LibretroRepo: "NEC_-_PC_Engine_-_TurboGrafx_16", DPadOnly: true, AspectRatioIndex: "0", AspectRatio: "1.333300", PreemptiveFrames: 1},
+	{Slug: "n64", Folder: "n64", Core: "Mupen64Plus-Next", System: "Nintendo - Nintendo 64", LibretroRepo: "Nintendo_-_Nintendo_64", DPadOnly: false, AspectRatioIndex: "0", AspectRatio: "1.333300", PreemptiveFrames: 0, AnalogDeadzone: "0.100000"},
+	{Slug: "gba", Folder: "gba", Core: "mGBA", System: "Nintendo - Game Boy Advance", LibretroRepo: "Nintendo_-_Game_Boy_Advance", DPadOnly: true, AspectRatioIndex: "7", AspectRatio: "1.500000", PreemptiveFrames: 1},
+	{Slug: "32x", Folder: "32x", Core: "PicoDrive", System: "Sega - 32X", LibretroRepo: "Sega_-_32X", DPadOnly: true, AspectRatioIndex: "0", AspectRatio: "1.333300", PreemptiveFrames: 1},
 }
 
 // ConsoleByFolder looks up console metadata by its ROM folder name.

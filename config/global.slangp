@@ -1,103 +1,30 @@
 # Global 4K CRT preset for Apple TV (all home consoles: NES, SNES, Genesis,
 # Master System, PC Engine, N64, Sega 32X; GBA overrides with config/gba.slangp).
-# Based on crt-guest-advanced-fast (libretro/slang-shaders), calibrated for 4K
-# displays with Trinitron aperture grille + slot mask, dynamic scanlines,
-# phosphor glow/halation, and zero curvature to sit flush inside console bezels.
-shaders = "9"
+# Uses the lightweight 1-pass crt-gdv-mini (libretro/slang-shaders) calibrated
+# for 4K displays: Trinitron aperture grille at 2x mask scale, dynamic CRT beam
+# scanlines, smooth horizontal blending, and zero curvature to sit flush inside
+# console bezels while staying locked at 60fps with clean audio on Apple TV 4K.
+shaders = "1"
 
-textures = "SamplerLUT1;SamplerLUT2;SamplerLUT3;SamplerLUT4"
-SamplerLUT1 = "../shaders/shaders_slang/crt/shaders/guest/advanced/lut/trinitron-lut.png"
-SamplerLUT1_linear = "true"
-SamplerLUT2 = "../shaders/shaders_slang/crt/shaders/guest/advanced/lut/inv-trinitron-lut.png"
-SamplerLUT2_linear = "true"
-SamplerLUT3 = "../shaders/shaders_slang/crt/shaders/guest/advanced/lut/nec-lut.png"
-SamplerLUT3_linear = "true"
-SamplerLUT4 = "../shaders/shaders_slang/crt/shaders/guest/advanced/lut/ntsc-lut.png"
-SamplerLUT4_linear = "true"
+shader0 = "../shaders/shaders_slang/crt/shaders/crt-gdv-mini.slang"
+filter_linear0 = "true"
+wrap_mode0 = "clamp_to_border"
+mipmap_input0 = "false"
+scale_type0 = "viewport"
+scale0 = "1.000000"
 
-shader0 = "../shaders/shaders_slang/crt/shaders/guest/fast/stock.slang"
-filter_linear0 = "false"
-scale_type0 = "source"
-scale0 = "1.0"
-
-shader1 = "../shaders/shaders_slang/crt/shaders/guest/fast/stock.slang"
-filter_linear1 = "false"
-scale_type1 = "source"
-scale1 = "1.0"
-alias1 = "StockPass"
-
-shader2 = "../shaders/shaders_slang/crt/shaders/guest/fast/pre-shaders.slang"
-filter_linear2 = "true"
-scale_type2 = "source"
-scale2 = "1.0"
-alias2 = "PrePass"
-
-shader3 = "../shaders/shaders_slang/crt/shaders/guest/fast/linearize.slang"
-filter_linear3 = "true"
-scale_type3 = "source"
-scale3 = "1.0"
-float_framebuffer3 = "true"
-alias3 = "LinearizePass"
-
-shader4 = "../shaders/shaders_slang/crt/shaders/guest/fast/crt-guest-advanced-pass1.slang"
-filter_linear4 = "true"
-scale_type_x4 = "viewport"
-scale_x4 = "1.0"
-scale_type_y4 = "source"
-scale_y4 = "1.0"
-float_framebuffer4 = "true"
-alias4 = "Pass1"
-
-shader5 = "../shaders/shaders_slang/crt/shaders/guest/fast/bloom_horizontal.slang"
-filter_linear5 = "true"
-scale_type_x5 = "absolute"
-scale_x5 = "640.0"
-scale_type_y5 = "source"
-scale_y5 = "1.0"
-float_framebuffer5 = "true"
-
-shader6 = "../shaders/shaders_slang/crt/shaders/guest/fast/bloom_vertical.slang"
-filter_linear6 = "true"
-scale_type_x6 = "source"
-scale_x6 = "1.0"
-scale_type_y6 = "absolute"
-scale_y6 = "480.0"
-float_framebuffer6 = "true"
-alias6 = "BloomPass"
-
-shader7 = "../shaders/shaders_slang/crt/shaders/guest/fast/crt-guest-advanced-pass2.slang"
-filter_linear7 = "true"
-float_framebuffer7 = "true"
-scale_type7 = "viewport"
-scale_x7 = "1.0"
-scale_y7 = "1.0"
-
-shader8 = "../shaders/shaders_slang/crt/shaders/guest/fast/deconvergence-f.slang"
-filter_linear8 = "true"
-scale_type8 = "viewport"
-scale_x8 = "1.0"
-scale_y8 = "1.0"
-
-# 4K CRT calibration: Trinitron aperture grille + slot mask at 2x scale,
-# natural phosphor glow/halation, dynamic scanlines, and smooth horizontal blending.
-h_sharp = "4.000000"
-s_sharp = "0.400000"
-glow = "0.100000"
-bloom = "0.150000"
-halation = "0.100000"
-brightboost = "1.450000"
-brightboost1 = "1.150000"
-gsl = "1.000000"
+# 4K CRT calibration: Trinitron aperture grille (2x mask size for 4K),
+# dynamic scanlines, smooth horizontal blending, vivid brightness, flat screen.
+brightboost = "1.250000"
+sat = "1.050000"
+scanline = "8.000000"
 beam_min = "1.350000"
-beam_max = "1.000000"
-beam_size = "0.700000"
+beam_max = "1.050000"
+h_sharp = "2.500000"
+gamma_out = "0.500000"
 shadowMask = "6.000000"
 masksize = "2.000000"
-maskstr = "0.550000"
-slotmask = "0.350000"
-slotmask1 = "0.550000"
-double_slot = "2.000000"
+mcut = "0.200000"
 warpX = "0.000000"
 warpY = "0.000000"
-deconrr = "0.250000"
-deconrb = "-0.250000"
+vignette = "0.000000"

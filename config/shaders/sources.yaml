@@ -1,40 +1,7 @@
-# Hash-pinned upstream Slang shaders and LUTs from libretro/slang-shaders.
-- path: crt/shaders/guest/fast/stock.slang
-  source: https://raw.githubusercontent.com/libretro/slang-shaders/master/crt/shaders/guest/fast/stock.slang
-  sha256: fa7d346e3706a351aa77dc8e77bd049b8bfde635baf4376fedcf81f38d9a4008
-- path: crt/shaders/guest/fast/pre-shaders.slang
-  source: https://raw.githubusercontent.com/libretro/slang-shaders/master/crt/shaders/guest/fast/pre-shaders.slang
-  sha256: 408815969bdb2dee37dc455fc2a597f99d2d28f9e73b1c2579867542b36c018d
-- path: crt/shaders/guest/fast/linearize.slang
-  source: https://raw.githubusercontent.com/libretro/slang-shaders/master/crt/shaders/guest/fast/linearize.slang
-  sha256: 60a75029a075a51c6f6659ef8ddf343defda96ebfdcdf6f420e15925b0adcef2
-- path: crt/shaders/guest/fast/crt-guest-advanced-pass1.slang
-  source: https://raw.githubusercontent.com/libretro/slang-shaders/master/crt/shaders/guest/fast/crt-guest-advanced-pass1.slang
-  sha256: 0f70a79027e5ef7afd22ee43345c20c190a2fdad0e7201c724614042d1e06052
-- path: crt/shaders/guest/fast/bloom_horizontal.slang
-  source: https://raw.githubusercontent.com/libretro/slang-shaders/master/crt/shaders/guest/fast/bloom_horizontal.slang
-  sha256: 0f183cb4a751cc5f70459ff93b3cde2bd164c188bebb44c5b0bac9dfa6fa381d
-- path: crt/shaders/guest/fast/bloom_vertical.slang
-  source: https://raw.githubusercontent.com/libretro/slang-shaders/master/crt/shaders/guest/fast/bloom_vertical.slang
-  sha256: 7020fa020a431aaba71010a06652287dcb21050db364e5848043ef0f49f59a6f
-- path: crt/shaders/guest/fast/crt-guest-advanced-pass2.slang
-  source: https://raw.githubusercontent.com/libretro/slang-shaders/master/crt/shaders/guest/fast/crt-guest-advanced-pass2.slang
-  sha256: 15a906f8c691171ec3e2f7a90b56b1ee773101aa5bf95cf9582b60782ed4acc8
-- path: crt/shaders/guest/fast/deconvergence-f.slang
-  source: https://raw.githubusercontent.com/libretro/slang-shaders/master/crt/shaders/guest/fast/deconvergence-f.slang
-  sha256: b9258dc319b5e7d9d5eefbff9d3abfe3309c20e9edceb6c16c4635e8428504a2
-- path: crt/shaders/guest/advanced/lut/trinitron-lut.png
-  source: https://raw.githubusercontent.com/libretro/slang-shaders/master/crt/shaders/guest/advanced/lut/trinitron-lut.png
-  sha256: bcc8c237eb39ed2a632554959cb4c5e0dd52b59a4922745b46b7525fc6b6b61a
-- path: crt/shaders/guest/advanced/lut/inv-trinitron-lut.png
-  source: https://raw.githubusercontent.com/libretro/slang-shaders/master/crt/shaders/guest/advanced/lut/inv-trinitron-lut.png
-  sha256: 2acb6633e4dede7f36e3e62b7aa9d0ed76ecfbc5cb7ed7f3f8813dddec0e9145
-- path: crt/shaders/guest/advanced/lut/nec-lut.png
-  source: https://raw.githubusercontent.com/libretro/slang-shaders/master/crt/shaders/guest/advanced/lut/nec-lut.png
-  sha256: 86ec3d2e21138845cb73500e915425582b991e173a4149fa192a62d798382b59
-- path: crt/shaders/guest/advanced/lut/ntsc-lut.png
-  source: https://raw.githubusercontent.com/libretro/slang-shaders/master/crt/shaders/guest/advanced/lut/ntsc-lut.png
-  sha256: a23ae9d27d6d5f9073d4a84678187f54758b329387c47686294ea979dcde6d03
+# Hash-pinned upstream Slang shaders from libretro/slang-shaders.
+- path: crt/shaders/crt-gdv-mini.slang
+  source: https://raw.githubusercontent.com/libretro/slang-shaders/master/crt/shaders/crt-gdv-mini.slang
+  sha256: 3627dcebb5b0b69cf3c529045edd0a21fea9631d508d65ffe168f93203f479df
 - path: handheld/shaders/color/gba-color.slang
   source: https://raw.githubusercontent.com/libretro/slang-shaders/master/handheld/shaders/color/gba-color.slang
   sha256: c54e84c7ee6c27e524879e5acdc7ca088dd8d078013fc18752058cafcebd4e5e

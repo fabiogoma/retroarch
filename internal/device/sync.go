@@ -427,9 +427,16 @@ func PrepareBezels(dir string) ([]struct{ Remote, Local string }, []struct{ Remo
 			"input_overlay_auto_scale = \"false\"\n" +
 			"input_overlay_auto_rotate = \"false\"\n" +
 			"input_overlay_opacity = \"1.000000\"\n" +
+			"input_overlay_scale_landscape = \"1.000000\"\n" +
+			"input_overlay_aspect_adjust_landscape = \"0.000000\"\n" +
+			"input_overlay_x_offset_landscape = \"0.000000\"\n" +
+			"input_overlay_y_offset_landscape = \"0.000000\"\n" +
 			"input_overlay_hide_when_gamepad_connected = \"false\"\n" +
 			"input_overlay_hide_in_menu = \"true\"\n" +
 			"input_overlay_pointer_enable = \"false\"\n" +
+			"video_scale_integer = \"false\"\n" +
+			"video_force_aspect = \"true\"\n" +
+			"video_aspect_ratio_auto = \"false\"\n" +
 			fmt.Sprintf("input_player1_analog_dpad_mode = \"%s\"\n", analogMode) +
 			fmt.Sprintf("input_player2_analog_dpad_mode = \"%s\"\n", analogMode)
 		if c.AnalogDeadzone != "" {
@@ -443,6 +450,9 @@ func PrepareBezels(dir string) ([]struct{ Remote, Local string }, []struct{ Remo
 		}
 		if c.AspectRatioIndex != "" {
 			overrideText += fmt.Sprintf("aspect_ratio_index = \"%s\"\n", c.AspectRatioIndex)
+		}
+		if c.AspectRatio != "" {
+			overrideText += fmt.Sprintf("video_aspect_ratio = \"%s\"\n", c.AspectRatio)
 		}
 		if err := os.WriteFile(override, []byte(overrideText), 0o644); err != nil {
 			return nil, nil, err

@@ -34,12 +34,13 @@ type Selection struct {
 
 // ConsoleReport is the per-console section of summary.json.
 type ConsoleReport struct {
-	Console         string `json:"console"`
-	CatalogVariants int    `json:"catalog_variants"`
-	UniqueTitles    int    `json:"unique_titles"`
-	Selected        int    `json:"selected"`
-	Target          int    `json:"target"`
-	Bytes           int64  `json:"bytes"`
+	Console             string `json:"console"`
+	CatalogVariants     int    `json:"catalog_variants"`
+	UniqueTitles        int    `json:"unique_titles"`
+	Selected            int    `json:"selected"`
+	Target              int    `json:"target"`
+	AlwaysIncludedExtra int    `json:"always_included_extra,omitempty"`
+	Bytes               int64  `json:"bytes"`
 }
 
 // MissingPick records a curated game that had no matching local ROM.
@@ -163,7 +164,12 @@ func Build(o BuildOptions) error {
 		}
 		fmt.Printf("\nBuilt %s%d:\n", ExportPrefix, count)
 		for _, r := range reports {
-			fmt.Printf("  %-14s %2d / %d games (%d MB)\n", r.Console, r.Selected, r.Target, r.Bytes/(1024*1024))
+			if r.AlwaysIncludedExtra > 0 {
+				fmt.Printf("  %-14s %2d + %d always-included = %2d games (%d MB)\n",
+					r.Console, r.Selected-r.AlwaysIncludedExtra, r.AlwaysIncludedExtra, r.Selected, r.Bytes/(1024*1024))
+			} else {
+				fmt.Printf("  %-14s %2d / %d games (%d MB)\n", r.Console, r.Selected, r.Target, r.Bytes/(1024*1024))
+			}
 		}
 	}
 	return nil
@@ -205,6 +211,8 @@ func (l *Library) Export(dataDir, roms, state string, scan *ScanResult, count in
 		games := byConsole[console]
 		var ranked []rankedPick
 		used := map[string]bool{}
+		rankedCount := 0
+		alwaysExtra := 0
 		for _, entry := range l.Curated[console] {
 			keys := map[string]bool{Normalized(entry.Title): true}
 			for _, a := range entry.Aliases {
@@ -222,11 +230,15 @@ func (l *Library) Export(dataDir, roms, state string, scan *ScanResult, count in
 				misses = append(misses, MissingPick{console, entry.Title, "No matching preferred-language ROM"})
 				continue
 			}
-			if len(ranked) >= count {
-				continue
+			if rankedCount < count {
+				ranked = append(ranked, rankedPick{entry, *best})
+				used[best.SHA256] = true
+				rankedCount++
+			} else if entry.AlwaysInclude {
+				ranked = append(ranked, rankedPick{entry, *best})
+				used[best.SHA256] = true
+				alwaysExtra++
 			}
-			ranked = append(ranked, rankedPick{entry, *best})
-			used[best.SHA256] = true
 		}
 
 		manifest := make([]Selection, len(ranked))
@@ -237,13 +249,25 @@ func (l *Library) Export(dataDir, roms, state string, scan *ScanResult, count in
 		if err := util.WriteJSON(filepath.Join(folder, "selection.json"), manifest); err != nil {
 			return nil, err
 		}
+		header := fmt.Sprintf("# %s: %d / %d picks", console, len(manifest), count)
+		if alwaysExtra > 0 {
+			header = fmt.Sprintf("# %s: %d top + %d always-included (%d games)", console, rankedCount, alwaysExtra, len(manifest))
+		}
 		lines := []string{
-			fmt.Sprintf("# %s: %d / %d picks", console, len(manifest), count), "",
+			header, "",
 			"| # | Game | Play mode | Notes |", "|---|---|---|---|",
 		}
 		var totalBytes int64
 		for _, m := range manifest {
-			lines = append(lines, fmt.Sprintf("| %d | %s | %s | %s |", m.Rank, m.Title, m.PlayMode, m.FamilyNotes))
+			notes := m.FamilyNotes
+			if m.AlwaysInclude {
+				if notes != "" {
+					notes = "[Always included] " + notes
+				} else {
+					notes = "[Always included]"
+				}
+			}
+			lines = append(lines, fmt.Sprintf("| %d | %s | %s | %s |", m.Rank, m.Title, m.PlayMode, notes))
 			totalBytes += m.Bytes
 		}
 		if err := os.WriteFile(filepath.Join(folder, fmt.Sprintf("TOP%d.md", count)), []byte(strings.Join(lines, "\n")+"\n"), 0o644); err != nil {
@@ -253,7 +277,15 @@ func (l *Library) Export(dataDir, roms, state string, scan *ScanResult, count in
 		for _, g := range games {
 			keys[g.TitleKey] = true
 		}
-		reports = append(reports, ConsoleReport{console, len(games), len(keys), len(manifest), count, totalBytes})
+		reports = append(reports, ConsoleReport{
+			Console:             console,
+			CatalogVariants:     len(games),
+			UniqueTitles:        len(keys),
+			Selected:            len(manifest),
+			Target:              count,
+			AlwaysIncludedExtra: alwaysExtra,
+			Bytes:               totalBytes,
+		})
 	}
 
 	if err := writePlaylists(dataDir, filepath.Join(stage, "playlists"), selectionsByConsole, deviceHome); err != nil {

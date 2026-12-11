@@ -85,6 +85,7 @@ type Entry struct {
 	Sources       []any    `json:"sources" yaml:"sources"`
 	AllowJapanese bool     `json:"allow_japanese,omitempty" yaml:"allow_japanese,omitempty"`
 	Mickey        bool     `json:"mickey,omitempty" yaml:"mickey,omitempty"`
+	AlwaysInclude bool     `json:"always_include,omitempty" yaml:"always_include,omitempty"`
 }
 
 // Load reads consoles.yaml from the data directory.

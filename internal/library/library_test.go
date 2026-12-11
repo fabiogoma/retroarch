@@ -227,6 +227,92 @@ func TestBuildMultipleTopSetsAndCacheReuse(t *testing.T) {
 	}
 }
 
+func TestAlwaysIncludeAdditiveAndDeduplicated(t *testing.T) {
+	root := t.TempDir()
+	dataDir := filepath.Join(root, "config")
+	stateDir := filepath.Join(root, "state")
+	romsDir := filepath.Join(root, "ROMs")
+	if err := os.MkdirAll(filepath.Join(romsDir, "nes"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(dataDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(filepath.Join(dataDir, "consoles.yaml"), []byte("nes:\n  extensions: [.nes]\n  folder_aliases: [nes]\n"), 0o644)
+	os.WriteFile(filepath.Join(dataDir, "apple_tv_cores.yaml"), []byte("- system: Nintendo - Nintendo Entertainment System\n  core_path: :/Frameworks/nestopia.libretro.framework\n  core_name: Nestopia\n"), 0o644)
+	curation := `nes:
+  - title: Top One
+    aliases: []
+    play_mode: 1P
+    genre: platform
+    reason: Top ranked
+    family_notes: ""
+    popularity: Public consensus
+    sources: []
+  - title: Top Two Favorite
+    aliases: []
+    play_mode: 2P
+    genre: brawler
+    reason: Top ranked and favorite
+    family_notes: ""
+    popularity: Public consensus
+    sources: []
+    always_include: true
+  - title: Top Three
+    aliases: []
+    play_mode: 1P
+    genre: action
+    reason: Top ranked
+    family_notes: ""
+    popularity: Public consensus
+    sources: []
+  - title: Extra Favorite
+    aliases: []
+    play_mode: 1P
+    genre: disney
+    reason: User favorite
+    family_notes: ""
+    popularity: Editorial selection
+    sources: []
+    always_include: true
+`
+	os.WriteFile(filepath.Join(dataDir, "curation.yaml"), []byte(curation), 0o644)
+	os.WriteFile(filepath.Join(romsDir, "nes", "Top One (USA).nes"), []byte("rom1"), 0o644)
+	os.WriteFile(filepath.Join(romsDir, "nes", "Top Two Favorite (USA).nes"), []byte("rom2"), 0o644)
+	os.WriteFile(filepath.Join(romsDir, "nes", "Top Three (USA).nes"), []byte("rom3"), 0o644)
+	os.WriteFile(filepath.Join(romsDir, "nes", "Extra Favorite (USA).nes"), []byte("rom4"), 0o644)
+
+	if err := Build(BuildOptions{DataDir: dataDir, StateDir: stateDir, ROMsDir: romsDir, Counts: []int{2}}); err != nil {
+		t.Fatalf("Build failed: %v", err)
+	}
+	sel, err := LoadExportSelections(filepath.Join(romsDir, "AppleTV-Top2"))
+	if err != nil {
+		t.Fatalf("LoadExportSelections: %v", err)
+	}
+	got := sel["nes"]
+	// Should contain the 2 top-ranked games plus 1 extra always_include game (not duplicating Top Two Favorite).
+	if len(got) != 3 {
+		t.Fatalf("len(selection) = %d, want 3 (%+v)", len(got), got)
+	}
+	wantTitles := []string{"Top One", "Top Two Favorite", "Extra Favorite"}
+	for i, want := range wantTitles {
+		if got[i].Title != want {
+			t.Errorf("got[%d].Title = %q, want %q", i, got[i].Title, want)
+		}
+	}
+	var summary Summary
+	raw, err := os.ReadFile(filepath.Join(romsDir, "AppleTV-Top2", "summary.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(raw, &summary); err != nil {
+		t.Fatal(err)
+	}
+	if len(summary.Consoles) != 1 || summary.Consoles[0].AlwaysIncludedExtra != 1 {
+		t.Fatalf("unexpected console report: %+v", summary.Consoles)
+	}
+}
+
 func TestNormalizedRegionScoreAndParseCounts(t *testing.T) {
 	if got := Normalized("The Mickey's Adventure & Friends (USA)"); got != "mickeys adventure and friends" {
 		t.Fatalf("normalized = %q", got)

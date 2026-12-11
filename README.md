@@ -26,7 +26,7 @@ Restart RetroArch on Apple TV (without saving its stale in-memory config) after 
 
 | Command | What it does |
 |---|---|
-| `retroarch build` | Scans `ROMs/` (or `--from-cache`), selects games using `config/curation.yaml` (personal preferences + best-selling games), and builds `ROMs/AppleTV-Top10` through `AppleTV-Top100` (steps of 10) with ready-to-sync `.lpl` playlists. Use `--top 10,20` or `--top 60,70,80,90,100` for specific sets or `--unzip` to extract single-ROM ZIPs. |
+| `retroarch build` | Scans `ROMs/` (or `--from-cache`), selects games using `config/curation.yaml` (public-ranking classics per platform plus any `always_include: true` favorites, deduplicated), and builds `ROMs/AppleTV-Top10` through `AppleTV-Top100` (steps of 10) with ready-to-sync `.lpl` playlists. Use `--top 10,20` or `--top 60,70,80,90,100` for specific sets or `--unzip` to extract single-ROM ZIPs. |
 | `retroarch artwork` | Downloads missing game box art from Libretro's official thumbnail repositories into `artwork/<System>/Named_Boxarts/` and hash-pinned console bezel PNGs into `config/bezels/`. Runs in parallel (`--workers`). |
 | `retroarch sync` | Syncs **ROMs**, **playlists**, **artwork**, **bezels**, and **configuration** to RetroArch's web file server in parallel (`--workers`, default `4`). Supports `--top 10\|20\|30\|40\|50\|60\|70\|80\|90\|100`, `--only roms,playlists,artwork,bezels,config`, `--dry-run`, and `--verbose` (`-v`) for per-file details. Never deletes remote ROMs and backs up replaced configs/playlists. |
 | `retroarch saves backup` | Recursively downloads `/saves` and `/states` from Apple TV into a timestamped local snapshot under `state/saves-backups/` (gitignored, synced via your Mac/iCloud Drive folder). |
@@ -77,7 +77,7 @@ go run . sync --restore-config state/config-backups/<timestamp>
 
 All custom configuration lives in `config/` (YAML for local project config; native `.cfg`/`.slangp`/`.opt` formats where required by RetroArch):
 - `config/retroarch-tool.yaml` (+ optional gitignored `config/retroarch-tool.local.yaml`) — CLI settings, server URL, paths, and concurrency.
-- `config/curation.yaml` — your game preferences and Top 10–100 ranking (re-run `go run . build --from-cache` after editing).
+- `config/curation.yaml` — public-ranking Top 10–100 lists per console plus `always_include: true` favorites added to every tier without displacing top-ranked games (re-run `go run . build --from-cache` after editing).
 - `config/consoles.yaml` & `config/apple_tv_cores.yaml` — console extensions and Apple TV core mappings.
 - `config/apple-tv.cfg`, `config/global.slangp`, `config/gba.slangp`, `config/pce-six-button.opt` — RetroArch overrides, CRT/GBA LCD shader presets, and PCE 6-button options.
 - `config/bezels/` — console bezel metadata (`sources.yaml`) and per-console DualShock 4 + bezel overrides (`.cfg`).

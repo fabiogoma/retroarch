@@ -1,10 +1,13 @@
-# Ergonomic DualShock 4 layout for Sega Master System (both players):
-# Square = Button 1, Cross = Button 2.
+# Stock RetroPad layout (Cross = B, Circle = A, Square = Y, Triangle = X); no custom button swaps.
 input_libretro_device_p1 = "1"
 input_libretro_device_p2 = "1"
 input_player1_analog_dpad_mode = "1"
 input_player2_analog_dpad_mode = "1"
-input_player1_btn_y = "0"
-input_player1_btn_b = "8"
-input_player2_btn_y = "0"
-input_player2_btn_b = "8"
+input_player1_btn_b = "0"
+input_player1_btn_y = "1"
+input_player1_btn_a = "8"
+input_player1_btn_x = "9"
+input_player2_btn_b = "0"
+input_player2_btn_y = "1"
+input_player2_btn_a = "8"
+input_player2_btn_x = "9"

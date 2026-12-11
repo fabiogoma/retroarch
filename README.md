@@ -29,7 +29,29 @@ Restart RetroArch on Apple TV (without saving its stale in-memory config) after 
 | `retroarch build` | Scans `ROMs/` (or `--from-cache`), selects games using `config/curation.yaml` (personal preferences + best-selling games), and builds `ROMs/AppleTV-Top10` through `AppleTV-Top100` (steps of 10) with ready-to-sync `.lpl` playlists. Use `--top 10,20` or `--top 60,70,80,90,100` for specific sets or `--unzip` to extract single-ROM ZIPs. |
 | `retroarch artwork` | Downloads missing game box art from Libretro's official thumbnail repositories into `artwork/<System>/Named_Boxarts/` and hash-pinned console bezel PNGs into `config/bezels/`. Runs in parallel (`--workers`). |
 | `retroarch sync` | Syncs **ROMs**, **playlists**, **artwork**, **bezels**, and **configuration** to RetroArch's web file server in parallel (`--workers`, default `4`). Supports `--top 10\|20\|30\|40\|50\|60\|70\|80\|90\|100`, `--only roms,playlists,artwork,bezels,config`, `--dry-run`, and `--verbose` (`-v`) for per-file details. Never deletes remote ROMs and backs up replaced configs/playlists. |
+| `retroarch saves backup` | Recursively downloads `/saves` and `/states` from Apple TV into a timestamped local snapshot under `state/saves-backups/` (gitignored, synced via your Mac/iCloud Drive folder). |
+| `retroarch saves restore` | Uploads the latest (or `--from <dir>`) local saves/states backup back to Apple TV, skipping identical files and safely replacing modified ones. |
 | `retroarch check` | Verifies no ROMs, artwork, or local state are tracked in Git. |
+
+## Apple TV (tvOS) Storage & Purge Prevention
+
+tvOS does **not** allow apps to write persistent local files outside `~/Library/Caches/` (`~/Documents` returns `EPERM`). Every local RetroArch folder (`/downloads/ROMS`, `/saves`, `/states`, `/playlists`, `/thumbnails`, `/overlays`, `/config`) lives in `~/Library/Caches/RetroArch/` and can be purged by tvOS when storage runs low (only `retroarch.cfg` is mirrored to 500 KB `NSUserDefaults`).
+
+To prevent purges and keep saves safe:
+
+1. **Disable 4K Aerial screensaver auto-downloads** (the #1 trigger of tvOS cache purges): on Apple TV, go to **Settings → Screen Saver → Download New Video → Never**, and keep free space available on Apple TV.
+2. **Use Close Content before leaving RetroArch**: `config/apple-tv.cfg` enables automatic **iCloud Cloud Sync (CloudKit)** for `.srm` saves and save states, which uploads when you select **Quick Menu → Close Content** (or **Settings → Saving → Cloud Sync → Sync Now**).
+3. **Keep periodic Mac backups of saves & states**:
+   ```sh
+   go run . saves backup
+   ```
+4. **Recover after a tvOS purge** (re-syncs ROMs, playlists, artwork, bezels, and iCloud/DualShock 4 config; then restore local saves if needed):
+   ```sh
+   go run . sync --top 50
+   # Fully restart RetroArch on Apple TV (without saving stale in-memory config) so iCloud Cloud Sync activates and pulls cloud saves.
+   # If you also want to push a local Mac saves/states backup:
+   go run . saves restore
+   ```
 
 ## DualShock 4 (2 Controllers) Configuration
 

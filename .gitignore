@@ -59,3 +59,7 @@
 **/*.sqlite
 **/*.bak
 **/*.local.json
+**/*.srm
+**/*.state*
+**/*.sav
+**/*.rtc

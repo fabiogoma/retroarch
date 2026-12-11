@@ -53,4 +53,13 @@ func TestInitConfigLoadsFromConfigDirAndMergesLocal(t *testing.T) {
 	if got := viper.GetInt("workers"); got != 6 {
 		t.Fatalf("workers = %d, want 6 from config/retroarch-tool.yaml", got)
 	}
+	if got := viper.GetString("remote_saves_dir"); got != "saves" {
+		t.Fatalf("remote_saves_dir = %q, want saves", got)
+	}
+	if got := viper.GetString("remote_states_dir"); got != "states" {
+		t.Fatalf("remote_states_dir = %q, want states", got)
+	}
+	if got := viper.GetString("saves_backup_dir"); got != "state/saves-backups" {
+		t.Fatalf("saves_backup_dir = %q, want state/saves-backups", got)
+	}
 }

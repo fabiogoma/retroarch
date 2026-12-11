@@ -107,6 +107,48 @@ var syncCmd = &cobra.Command{
 	},
 }
 
+var savesCmd = &cobra.Command{
+	Use:   "saves",
+	Short: "Back up and restore Apple TV RetroArch save files (.srm) and save states",
+}
+
+var savesBackupCmd = &cobra.Command{
+	Use:   "backup",
+	Short: "Download /saves and /states from Apple TV into a timestamped local snapshot",
+	Args:  cobra.NoArgs,
+	RunE: func(c *cobra.Command, _ []string) error {
+		dir, _ := c.Flags().GetString("dir")
+		dry, _ := c.Flags().GetBool("dry-run")
+		verbose, _ := c.Flags().GetBool("verbose")
+		_, err := device.BackupSaves(server(c), device.SavesOptions{
+			BackupDir: savesBackupDir(),
+			Dir:       dir,
+			Workers:   workersFor(c, "sync_workers"),
+			DryRun:    dry,
+			Verbose:   verbose,
+		})
+		return err
+	},
+}
+
+var savesRestoreCmd = &cobra.Command{
+	Use:   "restore",
+	Short: "Upload a local saves/states backup snapshot back to Apple TV",
+	Args:  cobra.NoArgs,
+	RunE: func(c *cobra.Command, _ []string) error {
+		from, _ := c.Flags().GetString("from")
+		dry, _ := c.Flags().GetBool("dry-run")
+		verbose, _ := c.Flags().GetBool("verbose")
+		return device.RestoreSaves(server(c), device.SavesOptions{
+			BackupDir: savesBackupDir(),
+			Dir:       from,
+			Workers:   workersFor(c, "sync_workers"),
+			DryRun:    dry,
+			Verbose:   verbose,
+		})
+	},
+}
+
 var checkCmd = &cobra.Command{
 	Use:   "check",
 	Short: "Verify no ROMs, artwork, or runtime state are tracked in Git",
@@ -155,4 +197,14 @@ func init() {
 	syncCmd.Flags().String("restore-config", "", "restore a backed-up config folder to the RetroArch server")
 	syncCmd.Flags().Bool("dry-run", false, "preview without uploading")
 	syncCmd.Flags().BoolP("verbose", "v", false, "show per-file upload details")
+
+	savesBackupCmd.Flags().String("dir", "", "explicit destination directory (default: state/saves-backups/<timestamp>)")
+	savesBackupCmd.Flags().Bool("dry-run", false, "preview downloads without writing files")
+	savesBackupCmd.Flags().BoolP("verbose", "v", false, "show per-file details")
+
+	savesRestoreCmd.Flags().String("from", "", "backup snapshot directory to restore (default: latest in state/saves-backups)")
+	savesRestoreCmd.Flags().Bool("dry-run", false, "preview uploads without modifying remote files")
+	savesRestoreCmd.Flags().BoolP("verbose", "v", false, "show per-file details")
+
+	savesCmd.AddCommand(savesBackupCmd, savesRestoreCmd)
 }

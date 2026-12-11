@@ -540,3 +540,134 @@ func TestHTTPServerListUploadAndDownload(t *testing.T) {
 		t.Fatalf("upload %q %q %v", uploaded, folder, err)
 	}
 }
+
+func TestSyncConfigCreatesMissingRetroArchCfgAfterPurge(t *testing.T) {
+	export := writeExport(t, map[string]string{"A.zip": "aaa"})
+	root := t.TempDir()
+	configDir := filepath.Join(root, "config")
+	backupDir := filepath.Join(root, "backups")
+	os.MkdirAll(configDir, 0o755)
+	cfgBody := "cloud_sync_enable = \"true\"\ncloud_sync_driver = \"icloud\"\n"
+	os.WriteFile(filepath.Join(configDir, "apple-tv.cfg"), []byte(cfgBody), 0o644)
+
+	// Freshly purged device: no /config/retroarch.cfg on server.
+	srv := newMemory(nil)
+
+	var dryOut strings.Builder
+	if err := SyncAll(srv, SyncOptions{
+		ExportDir: export, ConfigDir: configDir, BackupDir: backupDir,
+		Config: true, DryRun: true, Out: &dryOut,
+	}); err != nil {
+		t.Fatalf("dry-run on empty device failed: %v", err)
+	}
+	if !strings.Contains(dryOut.String(), "add    /config/retroarch.cfg") {
+		t.Fatalf("expected add /config/retroarch.cfg in dry-run:\n%s", dryOut.String())
+	}
+	if len(srv.writes) != 0 {
+		t.Fatalf("dry-run should not write to server, got %v", srv.writes)
+	}
+
+	var out strings.Builder
+	if err := SyncAll(srv, SyncOptions{
+		ExportDir: export, ConfigDir: configDir, BackupDir: backupDir,
+		Config: true, Out: &out,
+	}); err != nil {
+		t.Fatalf("SyncAll on purged device failed: %v", err)
+	}
+	if got := srv.visible()["/config/retroarch.cfg"]; got != cfgBody {
+		t.Fatalf("/config/retroarch.cfg = %q, want %q", got, cfgBody)
+	}
+}
+
+func TestBackupAndRestoreSavesRoundTrip(t *testing.T) {
+	srv := newMemory(map[string]string{
+		"/saves/Snes9x/Super Mario World.srm":      "srm-data",
+		"/states/Snes9x/Super Mario World.state":   "state-0",
+		"/states/Snes9x/Super Mario World.state1":  "state-1",
+		"/states/Snes9x/.DS_Store":                 "ignore-me",
+		"/downloads/ROMS/snes/Super Mario World.sfc": "rom-not-save",
+	})
+	backupRoot := t.TempDir()
+
+	// Dry-run backup must not write local files.
+	var dryBuf strings.Builder
+	if _, err := BackupSaves(srv, SavesOptions{
+		BackupDir: backupRoot, Workers: 2, DryRun: true, Out: &dryBuf,
+	}); err != nil {
+		t.Fatalf("dry-run BackupSaves failed: %v", err)
+	}
+	if entries, _ := os.ReadDir(backupRoot); len(entries) != 0 {
+		t.Fatalf("dry-run should not create backup dirs, got %v", entries)
+	}
+
+	// Real backup captures /saves and /states recursively and skips .DS_Store and ROMs.
+	var out strings.Builder
+	snap, err := BackupSaves(srv, SavesOptions{
+		BackupDir: backupRoot, Workers: 2, Out: &out,
+	})
+	if err != nil {
+		t.Fatalf("BackupSaves failed: %v", err)
+	}
+	if got, err := os.ReadFile(filepath.Join(snap, "saves", "Snes9x", "Super Mario World.srm")); err != nil || string(got) != "srm-data" {
+		t.Fatalf("backed up srm = %q (err=%v)", got, err)
+	}
+	if got, err := os.ReadFile(filepath.Join(snap, "states", "Snes9x", "Super Mario World.state1")); err != nil || string(got) != "state-1" {
+		t.Fatalf("backed up state1 = %q (err=%v)", got, err)
+	}
+	if _, err := os.Stat(filepath.Join(snap, "states", "Snes9x", ".DS_Store")); !os.IsNotExist(err) {
+		t.Fatalf(".DS_Store should not be backed up")
+	}
+
+	// Simulate a tvOS cache purge (empty server), then restore from latest snapshot.
+	purged := newMemory(nil)
+	var restoreOut strings.Builder
+	if err := RestoreSaves(purged, SavesOptions{
+		BackupDir: backupRoot, Workers: 2, Out: &restoreOut,
+	}); err != nil {
+		t.Fatalf("RestoreSaves failed: %v", err)
+	}
+	got := purged.visible()
+	if got["/saves/Snes9x/Super Mario World.srm"] != "srm-data" ||
+		got["/states/Snes9x/Super Mario World.state"] != "state-0" ||
+		got["/states/Snes9x/Super Mario World.state1"] != "state-1" {
+		t.Fatalf("restored files mismatch: %+v", got)
+	}
+
+	// Re-running restore when files are identical should skip all files without writing.
+	purged.writes = nil
+	var idempotentOut strings.Builder
+	if err := RestoreSaves(purged, SavesOptions{
+		BackupDir: backupRoot, Workers: 2, Out: &idempotentOut,
+	}); err != nil {
+		t.Fatalf("second RestoreSaves failed: %v", err)
+	}
+	if !strings.Contains(idempotentOut.String(), "up to date (3 identical)") {
+		t.Fatalf("expected up-to-date output, got:\n%s", idempotentOut.String())
+	}
+	if len(purged.writes) != 0 {
+		t.Fatalf("identical restore should not write, got %v", purged.writes)
+	}
+
+	// If remote file changed, restore safely replaces it.
+	purged.files["/saves/Snes9x/Super Mario World.srm"] = []byte("stale-srm")
+	if err := RestoreSaves(purged, SavesOptions{
+		BackupDir: backupRoot, Workers: 2, Out: io.Discard,
+	}); err != nil {
+		t.Fatalf("replace RestoreSaves failed: %v", err)
+	}
+	if purged.visible()["/saves/Snes9x/Super Mario World.srm"] != "srm-data" {
+		t.Fatalf("expected replaced srm, got %q", purged.visible()["/saves/Snes9x/Super Mario World.srm"])
+	}
+}
+
+func TestBackupSavesHandlesMissingRemoteDirs(t *testing.T) {
+	srv := newMemory(map[string]string{"/config/retroarch.cfg": "x = \"1\"\n"})
+	var out strings.Builder
+	snap, err := BackupSaves(srv, SavesOptions{BackupDir: t.TempDir(), Out: &out})
+	if err != nil {
+		t.Fatalf("BackupSaves on empty saves/states failed: %v", err)
+	}
+	if snap != "" || !strings.Contains(out.String(), "no save files or save states found") {
+		t.Fatalf("unexpected result snap=%q out=%q", snap, out.String())
+	}
+}

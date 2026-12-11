@@ -26,12 +26,15 @@ var defaults = map[string]any{
 	"remote_thumbnails_dir": "thumbnails",
 	"remote_overlays_dir":   []string{"overlays", "console-bezels"},
 	"remote_config_dir":     "config",
+	"remote_saves_dir":      "saves",
+	"remote_states_dir":     "states",
 	"roms_dir":              "ROMs",
 	"artwork_dir":           "artwork",
 	"config_dir":            "config",
 	"bezel_dir":             "config/bezels",
 	"state_dir":             "state",
 	"backup_dir":            "state/config-backups",
+	"saves_backup_dir":      "state/saves-backups",
 	"top":                   "10,20,30,40,50,60,70,80,90,100",
 	"sync_top":              50,
 	"export_prefix":         "AppleTV-Top",
@@ -73,7 +76,7 @@ func init() {
 	f.String("server", "", "RetroArch web server URL (overrides server in config)")
 	f.Int("workers", 0, "parallel goroutines (overrides workers / artwork_workers / sync_workers)")
 	viper.BindPFlag("root", f.Lookup("root"))
-	rootCmd.AddCommand(buildCmd, artworkCmd, syncCmd, checkCmd)
+	rootCmd.AddCommand(buildCmd, artworkCmd, syncCmd, savesCmd, checkCmd)
 }
 
 func initConfig() {
@@ -117,6 +120,8 @@ func applySettings() {
 	device.RemoteThumbnailsDir = viper.GetString("remote_thumbnails_dir")
 	device.RemoteOverlaysDir = viper.GetStringSlice("remote_overlays_dir")
 	device.RemoteConfigDir = viper.GetString("remote_config_dir")
+	device.RemoteSavesDir = viper.GetString("remote_saves_dir")
+	device.RemoteStatesDir = viper.GetString("remote_states_dir")
 
 	artwork.ResponseTimeout = response
 	artwork.UserAgent = viper.GetString("user_agent")
@@ -153,8 +158,9 @@ func resolvePath(cfgKey string) string {
 func configDir() string  { return resolvePath("config_dir") }
 func artworkDir() string { return resolvePath("artwork_dir") }
 func bezelDir() string   { return resolvePath("bezel_dir") }
-func stateDir() string   { return resolvePath("state_dir") }
-func backupDir() string  { return resolvePath("backup_dir") }
+func stateDir() string       { return resolvePath("state_dir") }
+func backupDir() string      { return resolvePath("backup_dir") }
+func savesBackupDir() string { return resolvePath("saves_backup_dir") }
 
 func romsDir(c *cobra.Command) string {
 	if c != nil && c.Flags().Changed("roms") {

@@ -24,6 +24,8 @@ var (
 	RemoteThumbnailsDir = "thumbnails"
 	RemoteOverlaysDir   = []string{"overlays", "console-bezels"}
 	RemoteConfigDir     = "config"
+	RemoteSavesDir      = "saves"
+	RemoteStatesDir     = "states"
 )
 
 // SyncOptions controls what gets synced from local to the remote RetroArch server.
@@ -588,31 +590,57 @@ func syncConfig(out io.Writer, server Remote, exportDir, configDir, backupDir st
 	var changes []configFileChange
 
 	// 1. Download current running /config/retroarch.cfg and back it up locally before any changes.
+	// On a freshly purged Apple TV where /config/retroarch.cfg does not exist yet, create it from apple-tv.cfg.
 	mainRemote := "/" + RemoteConfigDir + "/retroarch.cfg"
 	fragment, err := os.ReadFile(filepath.Join(configDir, "apple-tv.cfg"))
 	if err != nil {
 		return 0, err
 	}
-	current, err := Fetch(server, mainRemote)
+	cfgFolder, err := server.EnsureFolder([]string{RemoteConfigDir}, dryRun)
 	if err != nil {
 		return 0, err
 	}
-	merged := MergeConfig(current, fragment)
-	if !dryRun {
-		if err := saveLocalBackup(backupDir, mainRemote, current); err != nil {
+	var current []byte
+	if cfgFolder != "" {
+		listing, err := server.List(cfgFolder)
+		if err != nil {
 			return 0, err
 		}
+		if _, ok := listing["retroarch.cfg"]; ok {
+			current, err = Fetch(server, mainRemote)
+			if err != nil {
+				return 0, err
+			}
+		}
 	}
-	if !bytes.Equal(current, merged) {
+	if current != nil {
+		merged := MergeConfig(current, fragment)
 		if !dryRun {
-			if err := replaceRemoteFile(server, mainRemote, merged, "backup"); err != nil {
+			if err := saveLocalBackup(backupDir, mainRemote, current); err != nil {
+				return 0, err
+			}
+		}
+		if !bytes.Equal(current, merged) {
+			if !dryRun {
+				if err := replaceRemoteFile(server, mainRemote, merged, "backup"); err != nil {
+					return 0, err
+				}
+			}
+			changes = append(changes, configFileChange{
+				action: "update",
+				path:   mainRemote,
+				diffs:  DiffConfig(current, merged),
+			})
+		}
+	} else {
+		if !dryRun {
+			if err := replaceRemoteFile(server, mainRemote, fragment, "backup"); err != nil {
 				return 0, err
 			}
 		}
 		changes = append(changes, configFileChange{
-			action: "update",
+			action: "add",
 			path:   mainRemote,
-			diffs:  DiffConfig(current, merged),
 		})
 	}
 

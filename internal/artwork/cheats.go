@@ -173,10 +173,11 @@ func fetchCheatIndexes(ctx context.Context, client *http.Client) (map[string]che
 // libretro-database for every game in the export and writes a report of games without one.
 func downloadCheats(client *http.Client, cheatsDir string, selections map[string][]library.Selection, workers int, dryRun bool) error {
 	type job struct {
-		console library.ConsoleInfo
-		pick    library.Selection
-		upsteam string
-		dest    string
+		console   library.ConsoleInfo
+		pick      library.Selection
+		upsteam   string
+		fallbacks []string
+		dest      string
 	}
 	var (
 		jobs                   []job
@@ -217,7 +218,13 @@ func downloadCheats(client *http.Client, cheatsDir string, selections map[string
 				noMatches = append(noMatches, fmt.Sprintf("%s: %s", c.Folder, p.Title))
 				continue
 			}
-			jobs = append(jobs, job{console: c, pick: p, upsteam: idx.byName[match], dest: dest})
+			var fallbacks []string
+			for _, n := range idx.names {
+				if n != match && library.Normalized(library.TitleOf(n)) == library.Normalized(library.TitleOf(match)) {
+					fallbacks = append(fallbacks, idx.byName[n])
+				}
+			}
+			jobs = append(jobs, job{console: c, pick: p, upsteam: idx.byName[match], fallbacks: fallbacks, dest: dest})
 		}
 	}
 
@@ -229,13 +236,20 @@ func downloadCheats(client *http.Client, cheatsDir string, selections map[string
 	results := make([][2]bool, len(jobs))
 	downloaded, err := runParallel(workers, len(jobs), func(ctx context.Context, i int) error {
 		j := jobs[i]
-		rawURL := fmt.Sprintf("%s/libretro/libretro-database/master/cht/%s/%s",
-			strings.TrimRight(GitHubRawBase, "/"), url.PathEscape(j.console.System), url.PathEscape(j.upsteam))
-		data, err := getBytes(ctx, client, rawURL)
-		if err != nil {
-			return fmt.Errorf("%s/%s: %w", j.console.Folder, j.pick.Title, err)
+		var content string
+		var lives, continues bool
+		// Try the best match first, then same-title variants (e.g. Action Replay files).
+		for _, name := range append([]string{j.upsteam}, j.fallbacks...) {
+			rawURL := fmt.Sprintf("%s/libretro/libretro-database/master/cht/%s/%s",
+				strings.TrimRight(GitHubRawBase, "/"), url.PathEscape(j.console.System), url.PathEscape(name))
+			data, err := getBytes(ctx, client, rawURL)
+			if err != nil {
+				return fmt.Errorf("%s/%s: %w", j.console.Folder, j.pick.Title, err)
+			}
+			if content, lives, continues = BuildCheatFile(data); lives || continues {
+				break
+			}
 		}
-		content, lives, continues := BuildCheatFile(data)
 		results[i] = [2]bool{lives, continues}
 		return writeAtomic(j.dest, []byte(content))
 	})

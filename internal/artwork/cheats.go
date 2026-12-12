@@ -212,7 +212,7 @@ func downloadCheats(client *http.Client, cheatsDir string, selections map[string
 				continue
 			}
 			idx := indexes[c.System]
-			match := MatchBoxArt(p, idx.names)
+			match := matchCheatFile(p, idx.names)
 			if match == "" {
 				unmatched++
 				noMatches = append(noMatches, fmt.Sprintf("%s: %s", c.Folder, p.Title))
@@ -301,4 +301,26 @@ func downloadCheats(client *http.Client, cheatsDir string, selections map[string
 	fmt.Printf("Cheats: fetched %d (%d already local). Of %d games: %d with infinite lives, %d with infinite continues. Games without codes: %s\n",
 		downloaded, present, total, withLives, withContinues, report)
 	return nil
+}
+
+var langTagRe = regexp.MustCompile(`\s*\((?:[A-Z][a-z](?:,[A-Z][a-z])*)\)`)
+
+// matchCheatFile prefers the upstream file for the exact ROM revision, because Game Genie
+// style codes patch revision-specific bytes. No-Intro names carry language tags such as
+// "(En)" that libretro-database file names omit.
+func matchCheatFile(p library.Selection, names []string) string {
+	for _, src := range []string{p.ArchiveMember, p.Source} {
+		if src == "" {
+			continue
+		}
+		base := filepath.Base(src)
+		stem := langTagRe.ReplaceAllString(strings.TrimSuffix(base, filepath.Ext(base)), "")
+		want := strings.ToLower(library.SanitizeThumbnailName(stem) + ".png")
+		for _, n := range names {
+			if strings.ToLower(n) == want {
+				return n
+			}
+		}
+	}
+	return MatchBoxArt(p, names)
 }

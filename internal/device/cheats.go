@@ -6,13 +6,15 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/fabiogoma/retroarch/internal/artwork"
 	"github.com/fabiogoma/retroarch/internal/library"
 )
 
 // syncCheats uploads the generated per-game cheat files to <cheat_database_path>/<core>/.
-// It is additive: files already on the device are never replaced or deleted.
+// Files already on the device are never deleted; a file whose size differs from the generated
+// one is renamed to a timestamped .bak name before the new version is uploaded.
 func syncCheats(out io.Writer, server Remote, exportDir, cheatsDir string, workers int, dryRun, verbose bool) (int, error) {
 	selections, err := library.LoadExportSelections(exportDir)
 	if err != nil {
@@ -22,6 +24,10 @@ func syncCheats(out io.Writer, server Remote, exportDir, cheatsDir string, worke
 	var groups []consoleGroup
 	var totalBytes int64
 	skipped, empty := 0, 0
+	type replacement struct{ from, to string }
+	var replaced []replacement
+	queued := map[string]bool{}
+	stamp := time.Now().UTC().Format("20060102T150405Z")
 	for _, c := range library.Consoles {
 		picks := selections[c.Folder]
 		if len(picks) == 0 {
@@ -58,8 +64,14 @@ func syncCheats(out io.Writer, server Remote, exportDir, cheatsDir string, worke
 				}
 			}
 			if existing, ok := remote[filepath.Base(local)]; ok && existing.Size != nil && *existing.Size > 0 {
-				skipped++
-				continue
+				if *existing.Size == int64(len(data)) {
+					skipped++
+					continue
+				}
+				if !queued[display+filepath.Base(local)] {
+					queued[display+filepath.Base(local)] = true
+					replaced = append(replaced, replacement{display + filepath.Base(local), display + filepath.Base(local) + "." + stamp + ".bak"})
+				}
 			}
 			job := uploadJob{group: c.Folder, folder: display, local: local, size: int64(len(data))}
 			pending = append(pending, job)
@@ -77,6 +89,11 @@ func syncCheats(out io.Writer, server Remote, exportDir, cheatsDir string, worke
 		return 0, nil
 	}
 	if !dryRun {
+		for _, r := range replaced {
+			if err := server.Move(r.from, r.to); err != nil {
+				return 0, err
+			}
+		}
 		if err := uploadJobsParallel(server, pending, workers); err != nil {
 			return 0, err
 		}
@@ -85,7 +102,7 @@ func syncCheats(out io.Writer, server Remote, exportDir, cheatsDir string, worke
 	if dryRun {
 		verb = "would upload"
 	}
-	fmt.Fprintf(out, "Cheats:    %s %d (%s), %d already present, %d games without codes\n", verb, len(pending), formatBytes(totalBytes), skipped, empty)
+	fmt.Fprintf(out, "Cheats:    %s %d (%s), %d already present, %d replaced, %d games without codes\n", verb, len(pending), formatBytes(totalBytes), skipped, len(replaced), empty)
 	writeGroupedUploads(out, groups, verbose)
 	return len(pending), nil
 }

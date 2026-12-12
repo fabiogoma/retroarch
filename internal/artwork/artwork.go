@@ -40,6 +40,7 @@ type Options struct {
 	ArtworkDir string
 	BezelDir   string
 	ConfigDir  string
+	CheatsDir  string
 	Workers    int
 	DryRun     bool
 }
@@ -73,6 +74,11 @@ func Download(o Options) error {
 	}
 	if o.ConfigDir != "" {
 		mergeCurationMetadata(o.ConfigDir, selections)
+	}
+	if o.CheatsDir != "" {
+		if err := downloadCheats(client, o.CheatsDir, selections, o.Workers, o.DryRun); err != nil {
+			return err
+		}
 	}
 
 	type consoleWork struct {

@@ -25,6 +25,7 @@ var (
 	RemoteOverlaysDir   = []string{"overlays", "console-bezels"}
 	RemoteShadersDir    = []string{"shaders", "shaders_slang"}
 	RemoteConfigDir     = "config"
+	RemoteCheatsDir     = "cht"
 	RemoteSavesDir      = "saves"
 	RemoteStatesDir     = "states"
 )
@@ -35,6 +36,7 @@ type SyncOptions struct {
 	ArtworkDir string
 	BezelDir   string
 	ConfigDir  string
+	CheatsDir  string
 	StateDir   string
 	BackupDir  string
 	Workers    int
@@ -44,6 +46,7 @@ type SyncOptions struct {
 	ROMs       bool
 	Playlists  bool
 	Artwork    bool
+	Cheats     bool
 	Bezels     bool
 	Config     bool
 }
@@ -108,6 +111,13 @@ func SyncAll(server Remote, o SyncOptions) error {
 		n, err := syncArtwork(out, server, o.ExportDir, o.ArtworkDir, o.Workers, o.DryRun, o.Verbose)
 		if err != nil {
 			return fmt.Errorf("sync artwork: %w", err)
+		}
+		totalChanges += n
+	}
+	if o.Cheats {
+		n, err := syncCheats(out, server, o.ExportDir, o.CheatsDir, o.Workers, o.DryRun, o.Verbose)
+		if err != nil {
+			return fmt.Errorf("sync cheats: %w", err)
 		}
 		totalChanges += n
 	}

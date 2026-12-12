@@ -11,6 +11,7 @@ remote_playlists_dir: playlists     # Remote playlists directory
 remote_thumbnails_dir: thumbnails   # Remote thumbnails (artwork) directory
 remote_overlays_dir: [overlays, console-bezels] # Remote bezel overlays directory
 remote_config_dir: config           # Remote config directory
+remote_cheats_dir: cht              # Remote cheat database directory (cheat_database_path)
 remote_saves_dir: saves             # Remote save files (.srm) directory
 remote_states_dir: states           # Remote save states (.state) directory
 

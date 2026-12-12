@@ -186,3 +186,48 @@ func TestDownloadPNGFollowsGitSymlink(t *testing.T) {
 		t.Fatalf("expected invalid PNG error, got %v", err)
 	}
 }
+
+func TestBuildCheatFileMergesLivesAndContinues(t *testing.T) {
+	src := `cheats = 7
+
+cheat0_desc = "Infinite Lives (Player 1)"
+cheat0_code = "0001:09"
+cheat0_enable = false
+
+cheat1_desc = "Infinite Lives (Player 2)"
+cheat1_code = "0002:09"
+cheat1_enable = false
+
+cheat2_desc = "Infinite Continues"
+cheat2_code = "0003:09"
+cheat2_enable = false
+
+cheat3_desc = "Infinite Health"
+cheat3_code = "0004:FF"
+cheat3_enable = false
+
+cheat4_desc = "Infinite Lives (memory)"
+cheat4_code = "0005:09"
+cheat4_handler = "1"
+cheat4_enable = false
+
+cheat5_desc = "Start With 1 Life"
+cheat5_code = "0006:01"
+cheat5_enable = false
+
+cheat6_desc = "Infinite Life Bar"
+cheat6_code = "0007:FF"
+cheat6_enable = false
+`
+	got, lives, continues := BuildCheatFile([]byte(src))
+	if !lives || !continues {
+		t.Fatalf("expected lives and continues, got %v %v", lives, continues)
+	}
+	want := "cheats = 2\n\ncheat0_desc = \"Infinite Lives\"\ncheat0_code = \"0001:09+0002:09\"\ncheat0_enable = false\n\ncheat1_desc = \"Infinite Continues\"\ncheat1_code = \"0003:09\"\ncheat1_enable = false\n"
+	if got != want {
+		t.Fatalf("unexpected output:\n%s", got)
+	}
+	if empty, l, c := BuildCheatFile([]byte("cheats = 1\n\ncheat0_desc = \"Infinite Health\"\ncheat0_code = \"1\"\n")); empty != EmptyCheatFile || l || c {
+		t.Fatalf("expected empty marker, got %q", empty)
+	}
+}

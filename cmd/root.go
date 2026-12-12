@@ -26,6 +26,7 @@ var defaults = map[string]any{
 	"remote_thumbnails_dir": "thumbnails",
 	"remote_overlays_dir":   []string{"overlays", "console-bezels"},
 	"remote_config_dir":     "config",
+	"remote_cheats_dir":     "cht",
 	"remote_saves_dir":      "saves",
 	"remote_states_dir":     "states",
 	"roms_dir":              "ROMs",
@@ -120,6 +121,7 @@ func applySettings() {
 	device.RemoteThumbnailsDir = viper.GetString("remote_thumbnails_dir")
 	device.RemoteOverlaysDir = viper.GetStringSlice("remote_overlays_dir")
 	device.RemoteConfigDir = viper.GetString("remote_config_dir")
+	device.RemoteCheatsDir = viper.GetString("remote_cheats_dir")
 	device.RemoteSavesDir = viper.GetString("remote_saves_dir")
 	device.RemoteStatesDir = viper.GetString("remote_states_dir")
 
@@ -155,9 +157,10 @@ func resolvePath(cfgKey string) string {
 	return filepath.Join(projectRoot(), p)
 }
 
-func configDir() string  { return resolvePath("config_dir") }
-func artworkDir() string { return resolvePath("artwork_dir") }
-func bezelDir() string   { return resolvePath("bezel_dir") }
+func configDir() string      { return resolvePath("config_dir") }
+func artworkDir() string     { return resolvePath("artwork_dir") }
+func bezelDir() string       { return resolvePath("bezel_dir") }
+func cheatsDir() string      { return filepath.Join(configDir(), "cheats") }
 func stateDir() string       { return resolvePath("state_dir") }
 func backupDir() string      { return resolvePath("backup_dir") }
 func savesBackupDir() string { return resolvePath("saves_backup_dir") }

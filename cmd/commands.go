@@ -47,7 +47,7 @@ var buildCmd = &cobra.Command{
 
 var artworkCmd = &cobra.Command{
 	Use:   "artwork",
-	Short: "Download box art and console bezel PNGs locally in parallel for an export",
+	Short: "Download box art, lives/continues cheats, and console bezel PNGs locally in parallel for an export",
 	Args:  cobra.NoArgs,
 	RunE: func(c *cobra.Command, _ []string) error {
 		export, _ := c.Flags().GetString("export")
@@ -64,6 +64,7 @@ var artworkCmd = &cobra.Command{
 			ArtworkDir: artworkDir(),
 			BezelDir:   bezelDir(),
 			ConfigDir:  configDir(),
+			CheatsDir:  cheatsDir(),
 			Workers:    workersFor(c, "artwork_workers"),
 			DryRun:     dry,
 		})
@@ -94,6 +95,7 @@ var syncCmd = &cobra.Command{
 			ArtworkDir: artworkDir(),
 			BezelDir:   bezelDir(),
 			ConfigDir:  configDir(),
+			CheatsDir:  cheatsDir(),
 			StateDir:   stateDir(),
 			BackupDir:  backupDir(),
 			Workers:    workersFor(c, "sync_workers"),
@@ -159,7 +161,7 @@ var checkCmd = &cobra.Command{
 func applyOnlyFilter(o *device.SyncOptions, spec string) error {
 	spec = strings.TrimSpace(strings.ToLower(spec))
 	if spec == "" || spec == "all" {
-		o.ROMs, o.Playlists, o.Artwork, o.Bezels, o.Config = true, true, true, true, true
+		o.ROMs, o.Playlists, o.Artwork, o.Cheats, o.Bezels, o.Config = true, true, true, true, true, true
 		return nil
 	}
 	for _, part := range strings.Split(spec, ",") {
@@ -171,12 +173,14 @@ func applyOnlyFilter(o *device.SyncOptions, spec string) error {
 			o.Playlists = true
 		case "artwork":
 			o.Artwork = true
+		case "cheats":
+			o.Cheats = true
 		case "bezels":
 			o.Bezels = true
 		case "config":
 			o.Config = true
 		default:
-			return fmt.Errorf("unknown --only item %q (valid: roms, playlists, artwork, bezels, config)", part)
+			return fmt.Errorf("unknown --only item %q (valid: roms, playlists, artwork, cheats, bezels, config)", part)
 		}
 	}
 	return nil
@@ -193,7 +197,7 @@ func init() {
 
 	syncCmd.Flags().Int("top", 0, "export set to sync (overrides sync_top in config)")
 	syncCmd.Flags().String("export", "", "explicit export folder path (overrides --top)")
-	syncCmd.Flags().String("only", "", "comma-separated subset to sync: roms,playlists,artwork,bezels,config (default: all)")
+	syncCmd.Flags().String("only", "", "comma-separated subset to sync: roms,playlists,artwork,cheats,bezels,config (default: all)")
 	syncCmd.Flags().String("restore-config", "", "restore a backed-up config folder to the RetroArch server")
 	syncCmd.Flags().Bool("dry-run", false, "preview without uploading")
 	syncCmd.Flags().BoolP("verbose", "v", false, "show per-file upload details")

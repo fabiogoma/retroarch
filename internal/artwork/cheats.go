@@ -93,8 +93,8 @@ func joinCodes(cheats []cheat, match func(desc string) bool) string {
 	return strings.Join(codes, "+")
 }
 
-// BuildCheatFile reduces an upstream .cht file to at most two cheats: infinite/max lives
-// first and infinite/max continues second, each merging every matching code with "+".
+// BuildCheatFile reduces an upstream .cht file to one cheat, enabled by default, merging every
+// infinite/max lives and continues code with "+".
 // It returns EmptyCheatFile when the game has neither.
 func BuildCheatFile(data []byte) (string, bool, bool) {
 	cheats := parseCheats(data)
@@ -104,21 +104,19 @@ func BuildCheatFile(data []byte) (string, bool, bool) {
 	continues := joinCodes(cheats, func(d string) bool {
 		return continuesRe.MatchString(d) && maxedRe.MatchString(d) && !notContRe.MatchString(d)
 	})
-	var entries [][2]string
+	var codes, names []string
 	if lives != "" {
-		entries = append(entries, [2]string{CheatLives, lives})
+		codes, names = append(codes, lives), append(names, CheatLives)
 	}
 	if continues != "" {
-		entries = append(entries, [2]string{CheatContinues, continues})
+		codes, names = append(codes, continues), append(names, CheatContinues)
 	}
-	if len(entries) == 0 {
+	if len(codes) == 0 {
 		return EmptyCheatFile, false, false
 	}
+	// One cheat, enabled at game start, so a single hotkey press toggles everything.
 	var b strings.Builder
-	fmt.Fprintf(&b, "cheats = %d\n", len(entries))
-	for i, e := range entries {
-		fmt.Fprintf(&b, "\ncheat%d_desc = %q\ncheat%d_code = %q\ncheat%d_enable = false\n", i, e[0], i, e[1], i)
-	}
+	fmt.Fprintf(&b, "cheats = 1\n\ncheat0_desc = %q\ncheat0_code = %q\ncheat0_enable = true\n", strings.Join(names, " + "), strings.Join(codes, "+"))
 	return b.String(), lives != "", continues != ""
 }
 

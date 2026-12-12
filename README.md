@@ -92,6 +92,6 @@ go run . check
 
 ## Hotkeys and cheats
 
-Hold Share (hotkey): Options = Close Content (press twice), L3+R3 = Quit, Triangle = Quick Menu, Square = FPS, Cross = Reset, D-pad Up = Run Ahead, L1/R1 = Load/Save State, L2 = toggle selected cheat, R2 = select next cheat.
+Hold Share (hotkey): Options = Close Content (press twice), L3+R3 = Quit, Triangle = Quick Menu, Square = FPS, Cross = Reset, D-pad Up = Run Ahead, L1/R1 = Load/Save State, L2 = toggle cheats on/off, R2 = Fast Forward.
 
-`artwork` downloads Libretro's official cheat database and generates one `.cht` per game in `config/cheats/<core>/` containing "Infinite Lives" (cheat 0) and "Infinite Continues" (cheat 1) when upstream codes exist. Games without codes are listed in `config/cheats/report.txt`. `sync --only cheats` uploads them additively to `/cht`.
+`artwork` downloads Libretro's official cheat database and generates one `.cht` per game in `config/cheats/<core>/` containing a single cheat that merges every infinite lives and continues code upstream has; it starts enabled when the game loads. Games without codes are listed in `config/cheats/report.txt`. `sync --only cheats` uploads them additively to `/cht`.

@@ -223,7 +223,7 @@ cheat6_enable = false
 	if !lives || !continues {
 		t.Fatalf("expected lives and continues, got %v %v", lives, continues)
 	}
-	want := "cheats = 2\n\ncheat0_desc = \"Infinite Lives\"\ncheat0_code = \"0001:09+0002:09\"\ncheat0_enable = false\n\ncheat1_desc = \"Infinite Continues\"\ncheat1_code = \"0003:09\"\ncheat1_enable = false\n"
+	want := "cheats = 1\n\ncheat0_desc = \"Infinite Lives + Infinite Continues\"\ncheat0_code = \"0001:09+0002:09+0003:09\"\ncheat0_enable = true\n"
 	if got != want {
 		t.Fatalf("unexpected output:\n%s", got)
 	}
